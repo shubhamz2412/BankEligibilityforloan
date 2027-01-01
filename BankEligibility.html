@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loan eligibility check</title>
+<style>
+  :root {
+    --paper: #F6F4EE;
+    --card: #FFFFFF;
+    --ink: #0F2440;
+    --muted: #5B6B82;
+    --line: #E3E7EE;
+    --navy: #17365E;
+    --blue: #2D6CDF;
+    --ok: #1E8A5A;
+    --ok-bg: #E8F6EF;
+    --bad: #B3392F;
+    --bad-bg: #FBEAE8;
+    --field: #FBFCFE;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 28px 16px 60px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: normal; margin: 0; }
+  h1 { font-size: 30px; line-height: 1.15; }
+  .intro { color: var(--muted); margin: 8px 0 22px; line-height: 1.5; font-size: 15px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 1px 2px rgba(15, 36, 64, 0.04);
+  }
+  .field { margin-bottom: 14px; }
+  .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; display: block; }
+  input[type=number], input[type=text] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--ink);
+    font-size: 15px;
+    font-family: inherit;
+  }
+  input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .company-link {
+    display: inline-block;
+    font-size: 13px;
+    color: var(--blue);
+    font-weight: 600;
+    text-decoration: none;
+    margin-bottom: 8px;
+  }
+  .company-link:hover { text-decoration: underline; }
+  .chips { display: flex; gap: 8px; }
+  .chip {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--ink);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn {
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: none;
+    background: var(--navy);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.block { width: 100%; margin-top: 12px; }
+  .gauge { text-align: center; }
+  .gauge-value { font-family: Georgia, serif; font-size: 34px; margin-top: -30px; }
+  .gauge-note { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .summary { margin-top: 10px; font-size: 14px; color: var(--muted); line-height: 1.6; text-align: center; }
+  .summary b { color: var(--ink); }
+  .summary b.bad { color: var(--bad); }
+  h2.section { font-size: 22px; margin: 26px 4px 10px; }
+  .lender {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 4px solid #C9D1DE;
+    border-radius: 18px;
+    padding: 18px 20px;
+    margin-top: 12px;
+  }
+  .lender.match { border-left-color: var(--ok); }
+  .lender-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lender-name { font-weight: 650; font-size: 16px; }
+  .kind { font-size: 12px; color: var(--muted); }
+  .pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .checks { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+  .checks li { display: flex; gap: 8px; font-size: 13px; color: var(--bad); }
+  .checks li.pass { color: var(--ink); }
+  .kami { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .apply-box {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 14px;
+    background: #F2F6FC;
+    border: 1px solid var(--line);
+  }
+  .apply-box p { font-size: 12px; color: var(--muted); margin: 10px 0; line-height: 1.5; }
+  .apply-box input + input { margin-top: 8px; }
+  .row { display: flex; gap: 8px; }
+  .sent { margin-top: 14px; font-size: 14px; color: var(--ok); font-weight: 600; }
+  .error { color: var(--bad); font-size: 13px; margin-top: 8px; }
+  .disclaimer { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 24px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Loan eligibility check</h1>
+    <p class="intro">Apni details dalein. Dekhiye kaunsa lender aapke liye match karta hai.</p>
+  </header>
+
+  <section class="card">
+    <div class="field">
+      <label class="label" for="age">Umar (age)</label>
+      <input type="number" id="age" min="18" placeholder="e.g. 26">
+    </div>
+    <div class="field">
+      <label class="label" for="cibil">CIBIL score</label>
+      <input type="number" id="cibil" min="300" max="900" placeholder="300 – 900">
+    </div>
+    <div class="field">
+      <label class="label" for="salary">Monthly salary (₹)</label>
+      <input type="number" id="salary" min="0" placeholder="e.g. 45000">
+    </div>
+    <div class="field">
+      <span class="label">Company</span>
+      <a class="company-link" href="https://www.nvit.space/company-check" target="_blank" rel="noopener noreferrer">
+        Check your company category [click me]
+      </a>
+      <div class="chips">
+        <button type="button" class="chip on" data-type="listed">Listed</button>
+        <button type="button" class="chip" data-type="unlisted">Unlisted</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label" for="emi">Total EMI abhi (₹ per month)</label>
+      <input type="number" id="emi" min="0" placeholder="0 agar koi EMI nahi">
+    </div>
+    <button type="button" id="checkBtn" class="btn block" disabled>Check karein</button>
+  </section>
+
+  <div id="results" class="hidden">
+    <section class="card gauge" style="margin-top: 18px;">
+      <svg viewBox="0 0 200 116" width="220" role="img" aria-label="FOIR gauge">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#E3E7EE" stroke-width="16" stroke-linecap="round" pathLength="100"/>
+        <path id="gaugeArc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#2D6CDF" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition: stroke-dasharray 0.6s ease"/>
+      </svg>
+      <div id="foirValue" class="gauge-value"></div>
+      <div id="foirNote" class="gauge-note"></div>
+      <div id="headroom" class="summary"></div>
+    </section>
+
+    <h2 class="section" id="matchTitle"></h2>
+    <div id="matchList"></div>
+
+    <div id="otherWrap" class="hidden">
+      <h3 style="font-size:14px;color:var(--muted);margin:22px 4px 8px;font-weight:600;">Abhi match nahi karte</h3>
+      <div id="otherList"></div>
+    </div>
+
+    <p class="disclaimer">
+      Ye sirf preliminary check hai. Approval, loan amount, interest rate aur disbursal lender ke final
+      verification par depend karte hain. Koi guarantee nahi di jaati.
+    </p>
+  </div>
+</div>
+
+<script>
+  const FOIR_CAP = 70;
+
+  // Lender rules. salary: minimum monthly salary per company type. null = not eligible for that type.
+  const LENDERS = [
+    { id: "idfc", name: "IDFC FIRST Bank", kind: "Bank", salary: { listed: 20000, unlisted: null }, age: 24, cibil: 720 },
+    { id: "icici", name: "ICICI Bank", kind: "Bank", salary: { listed: 30000, unlisted: 100000 }, age: 23, cibil: 740 },
+    { id: "axis", name: "Axis Bank", kind: "Bank", salary: { listed: 25000, unlisted: 100000 }, age: 23, cibil: 740 },
+    { id: "hdfc", name: "HDFC Bank", kind: "Bank", salary: { listed: 30000, unlisted: 100000 }, age: 23, cibil: 740 },
+    { id: "indusind", name: "IndusInd Bank", kind: "Bank", salary: { listed: 25000, unlisted: 25000 }, age: 23, cibil: 700 },
+    { id: "incred", name: "InCred", kind: "NBFC", salary: { listed: 18000, unlisted: 18000 }, age: 24, cibil: 620 },
+    { id: "fibe", name: "Fibe", kind: "NBFC", salary: { listed: 18000, unlisted: 18000 }, age: 24, cibil: 620 },
+    { id: "fineable", name: "Fineable", kind: "NBFC", salary: { listed: 18000, unlisted: 18000 }, age: 24, cibil: 620 },
+    { id: "werize", name: "Werize", kind: "NBFC", salary: { listed: 15000, unlisted: 15000 }, age: 24, cibil: 620 },
+  ];
+
+  const state = { companyType: "listed", sent: {}, openApply: null };
+  const $ = (id) => document.getElementById(id);
+
+  const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+
+  function readForm() {
+    return {
+      age: Number($("age").value),
+      cibil: Number($("cibil").value),
+      salary: Number($("salary").value),
+      totalEmi: Number($("emi").value) || 0,
+      companyType: state.companyType,
+    };
+  }
+
+  function formComplete() {
+    return $("age").value && $("cibil").value && $("salary").value && $("emi").value !== "";
+  }
+
+  function evaluate(lender, f) {
+    const foir = f.salary > 0 ? (f.totalEmi / f.salary) * 100 : 0;
+    const minSalary = lender.salary[f.companyType];
+    const checks = [];
+
+    if (minSalary === null) {
+      checks.push({ label: "Company type", ok: false,
+        note: `${lender.name} ${f.companyType === "listed" ? "listed" : "unlisted"} company ko nahi karta` });
+    } else {
+      const ok = f.salary >= minSalary;
+      checks.push({ label: "Salary", ok,
+        note: ok ? `Min ${inr(minSalary)} — aap eligible hain` : `Min ${inr(minSalary)} chahiye` });
+    }
+    checks.push({ label: "Age", ok: f.age >= lender.age, note: `Min ${lender.age} saal` });
+    checks.push({ label: "CIBIL", ok: f.cibil >= lender.cibil, note: `Min ${lender.cibil}+` });
+    checks.push({ label: "FOIR", ok: foir <= FOIR_CAP, note: `EMI salary ka ${FOIR_CAP}% se zyada nahi` });
+
+    return { ...lender, checks, eligible: checks.every((c) => c.ok) };
+  }
+
+  function renderGauge(f) {
+    const foir = f.salary > 0 ? (f.totalEmi / f.salary) * 100 : 0;
+    const over = foir > FOIR_CAP;
+    const arc = $("gaugeArc");
+    arc.setAttribute("stroke-dasharray", `${Math.min(foir, 100)} 100`);
+    arc.setAttribute("stroke", over ? "#B3392F" : "#2D6CDF");
+
+    const v = $("foirValue");
+    v.textContent = foir.toFixed(1) + "%";
+    v.style.color = over ? "#B3392F" : "#0F2440";
+    $("foirNote").textContent = `FOIR · cap ${FOIR_CAP}% ${over ? "— ye cap se upar hai" : "— cap ke andar"}`;
+
+    const headroom = f.salary * FOIR_CAP / 100 - f.totalEmi;
+    $("headroom").innerHTML = headroom >= 0
+      ? `Aap ek aur EMI ke liye lagbhag <b>${inr(headroom)}</b> tak ki jagah rakhte hain.`
+      : `Aapki current EMI salary ke 70% se <b class="bad">${inr(-headroom)}</b> zyada hai. Isliye zyadatar banks aur NBFC mana kar sakte hain.`;
+  }
+
+  function lenderCardHTML(l) {
+    const rows = l.checks.map((c) =>
+      `<li class="${c.ok ? "pass" : ""}"><span>${c.ok ? "✓" : "✕"}</span><span><b>${c.label}:</b> ${c.note}</span></li>`
+    ).join("");
+    const failing = l.checks.filter((c) => !c.ok).map((c) => c.label);
+    const kami = !l.eligible && failing.length
+      ? `<div class="kami">Kami: ${failing.join(", ")}</div>` : "";
+    return `
+      <div class="lender ${l.eligible ? "match" : ""}" data-id="${l.id}">
+        <div class="lender-head">
+          <div><div class="lender-name">${l.name}</div><div class="kind">${l.kind}</div></div>
+          <span class="pill ${l.eligible ? "ok" : ""}">${l.eligible ? "Match" : "Match nahi"}</span>
+        </div>
+        <ul class="checks">${rows}</ul>
+        ${kami}
+        ${l.eligible ? applyAreaHTML(l) : ""}
+      </div>`;
+  }
+
+  function applyAreaHTML(l) {
+    if (state.sent[l.id]) {
+      return `<div class="sent">Request mil gayi. Team jald hi contact karegi.</div>`;
+    }
+    if (state.openApply === l.id) {
+      return `
+        <div class="apply-box">
+          <div style="font-weight:600;margin-bottom:10px;">${l.name} ke liye request bhejein</div>
+          <input type="text" id="applyName" placeholder="Poora naam">
+          <input type="text" id="applyMobile" placeholder="10 digit mobile number" inputmode="numeric">
+          <p>Aadhaar, PAN, card ya OTP yahan na bhejein. Hamari team aapse call karke aage ki process batayegi.</p>
+          <div class="error" id="applyError"></div>
+          <div class="row" style="margin-top:8px;">
+            <button class="btn" type="button" data-action="submit" data-id="${l.id}">Request bhejein</button>
+            <button class="btn ghost" type="button" data-action="cancel">Cancel</button>
+          </div>
+        </div>`;
+    }
+    return `<button class="btn block" type="button" data-action="open" data-id="${l.id}">Apply karein</button>`;
+  }
+
+  function renderResults() {
+    const f = readForm();
+    const results = LENDERS.map((l) => evaluate(l, f));
+    const matches = results.filter((r) => r.eligible);
+    const others = results.filter((r) => !r.eligible);
+
+    renderGauge(f);
+    $("matchTitle").textContent = matches.length
+      ? `${matches.length} lender aapke liye match karte hain`
+      : "Abhi koi lender match nahi hua";
+    $("matchList").innerHTML = matches.map(lenderCardHTML).join("");
+    $("otherList").innerHTML = others.map(lenderCardHTML).join("");
+    $("otherWrap").classList.toggle("hidden", others.length === 0);
+    $("results").classList.remove("hidden");
+  }
+
+  // Button enable state
+  function updateCheckButton() {
+    $("checkBtn").disabled = !formComplete();
+  }
+  ["age", "cibil", "salary", "emi"].forEach((id) =>
+    $(id).addEventListener("input", updateCheckButton)
+  );
+
+  // Company chips
+  document.querySelectorAll(".chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.companyType = btn.dataset.type;
+      document.querySelectorAll(".chip").forEach((b) => b.classList.toggle("on", b === btn));
+    });
+  });
+
+  // Check button
+  $("checkBtn").addEventListener("click", () => {
+    state.openApply = null;
+    renderResults();
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  // Apply flow (event delegation for dynamically created buttons)
+  $("results").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+
+    if (action === "open") {
+      state.openApply = id;
+      renderResults();
+    } else if (action === "cancel") {
+      state.openApply = null;
+      renderResults();
+    } else if (action === "submit") {
+      const name = ($("applyName").value || "").trim();
+      const mobile = ($("applyMobile").value || "").replace(/\D/g, "");
+      if (name.length < 2) {
+        $("applyError").textContent = "Naam likhiye.";
+        return;
+      }
+      if (!/^[6-9]\d{9}$/.test(mobile)) {
+        $("applyError").textContent = "Sahi 10 digit mobile number likhiye.";
+        return;
+      }
+      // Demo only: lead is not sent anywhere yet. Connect a backend or Google Sheet here.
+      console.log("Lead:", { lender: id, name, mobile, time: new Date().toISOString() });
+      state.sent[id] = true;
+      state.openApply = null;
+      renderResults();
+    }
+  });
+
+  // Keep only digits in mobile field while typing
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "applyMobile") {
+      e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    }
+  });
+</script>
+</body>
+</html>
